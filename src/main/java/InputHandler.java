@@ -18,8 +18,11 @@ public class InputHandler {
     }
 
     private void onCharInput(long win, int codepoint) {
-        gapBuffer.insert((char) codepoint);
+        int pos = gapBuffer.getCursorPosition();
+        char c = (char) codepoint;
+        gapBuffer.insert(c);
         textRenderer.markDirty();
+        Net.send(pos, String.valueOf(c));
     }
 
     private void onKeyInput(long win, int key, int scancode, int action, int mods) {
@@ -27,18 +30,27 @@ public class InputHandler {
             return;
         }
 
+        int pos = gapBuffer.getCursorPosition();
+
         switch (key) {
             case GLFW_KEY_BACKSPACE:
-                gapBuffer.delete();
-                textRenderer.markDirty();
+                if (pos > 0) {
+                    gapBuffer.delete();
+                    textRenderer.markDirty();
+                    Net.send(pos, "\b");
+                }
                 break;
             case GLFW_KEY_DELETE:
-                gapBuffer.deleteForward();
-                textRenderer.markDirty();
+                if (pos < gapBuffer.length()) {
+                    gapBuffer.deleteForward();
+                    textRenderer.markDirty();
+                    Net.send(pos + 1, "\b");
+                }
                 break;
             case GLFW_KEY_ENTER:
                 gapBuffer.insert('\n');
                 textRenderer.markDirty();
+                Net.send(pos, "\n");
                 break;
             case GLFW_KEY_LEFT:
                 gapBuffer.left();

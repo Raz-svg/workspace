@@ -10,16 +10,17 @@ public class EditorApp {
     private int width = 1280;
     private int height = 720;
 
-    private final GapBuffer gapBuffer = new GapBuffer();
+    GapBuffer gapBuffer = new GapBuffer();
     private final line lineTracker = new line(gapBuffer);
     private final Cursor cursor = new Cursor();
     private final SkiaRenderer skiaRenderer = new SkiaRenderer();
     private final TextRenderer textRenderer = new TextRenderer();
     private final InputHandler inputHandler = new InputHandler(gapBuffer, cursor, textRenderer);
 
-    public void run() {
+    public void run() throws Exception {
         initWindow();
         initGraphics();
+        Net.connect(host, port);
         loop();
         cleanup();
     }
@@ -66,10 +67,38 @@ public class EditorApp {
 
     private void loop() {
         while (!glfwWindowShouldClose(window)) {
+            syncNetwork();
             render();
             glfwSwapBuffers(window);
             glfwWaitEvents();
         }
+    }
+
+    private void syncNetwork() {
+        String doc = Net.poll();
+        if (doc == null) {
+            return;
+        }
+
+        String current = gapBuffer.getText();
+        if (doc.equals(current)) {
+            return;
+        }
+
+        int diff = 0;
+        int minLen = Math.min(current.length(), doc.length());
+        while (diff < minLen && current.charAt(diff) == doc.charAt(diff)) {
+            diff++;
+        }
+
+        int cur = gapBuffer.getCursorPosition();
+        if (cur >= diff) {
+            cur += (doc.length() - current.length());
+        }
+        cur = Math.max(0, Math.min(cur, doc.length()));
+
+        gapBuffer.setText(doc, cur);
+        textRenderer.markDirty();
     }
 
     private void render() {
@@ -96,7 +125,9 @@ public class EditorApp {
         return height;
     }
 
-    public static void main(String[] args) {
+    static String host = "localhost";
+    static int port = 8080;
+    public static void main(String[] args) throws Exception{
         new EditorApp().run();
     }
 }

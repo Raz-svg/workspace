@@ -38,6 +38,30 @@ public class GapBuffer {
         }
     }
 
+    public void setText(String text, int cursorPos) {
+        int len = text.length();
+        int pos = Math.max(0, Math.min(cursorPos, len));
+        int gapSize = 10;
+
+        buffer.clear();
+        buffer.ensureCapacity(len + gapSize);
+        for (int i = 0; i < pos; i++) {
+            buffer.add(text.charAt(i));
+        }
+        gapstart = pos;
+        for (int i = 0; i < gapSize; i++) {
+            buffer.add('\0');
+        }
+        gapend = pos + gapSize;
+        for (int i = pos; i < len; i++) {
+            buffer.add(text.charAt(i));
+        }
+
+        if (lineTracker != null) {
+            lineTracker.rebuild();
+        }
+    }
+
     public void insert(String text){
         if(text == null){
             return;
