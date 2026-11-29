@@ -87,3 +87,4 @@ public class LineNumberRenderer {
         if (paint != null) paint.close();
     }
 }
+

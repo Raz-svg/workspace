@@ -1,3 +1,6 @@
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import io.github.humbleui.skija.Canvas;
 import io.github.humbleui.skija.Paint;
 import io.github.humbleui.skija.paragraph.Paragraph;
@@ -8,19 +11,75 @@ import io.github.humbleui.types.Rect;
 
 public class Cursor {
     private Paint cursorPaint;
+    private float cursorX;
+    private float cursorTop;
+    private float cursorBottom;
+    private final Map<String, CursorEntry> remoteCursors = new HashMap<>();
+
+    public static class CursorEntry {
+        public int offset;
+        public int line;
+        public int column;
+        public String data;
+
+        public CursorEntry(int offset, int line, int column, String data) {
+            this.offset = offset;
+            this.line = line;
+            this.column = column;
+            this.data = data;
+        }
+    }
+
+    public void setRemoteCursor(String userId, int offset) {
+        setRemoteCursor(userId, offset, 0, 0, null);
+    }
+
+    public void setRemoteCursor(String userId, int offset, String data) {
+        setRemoteCursor(userId, offset, 0, 0, data);
+    }
+
+    public void setRemoteCursor(String userId, int offset, int line, int column, String data) {
+        if (userId != null) {
+            remoteCursors.put(userId, new CursorEntry(offset, line, column, data));
+        }
+    }
+
+    public CursorEntry getRemoteCursor(String userId) {
+        return remoteCursors.get(userId);
+    }
+
+    public Map<String, CursorEntry> getRemoteCursors() {
+        return Collections.unmodifiableMap(remoteCursors);
+    }
+
+    public void removeRemoteCursor(String userId) {
+        remoteCursors.remove(userId);
+    }
+
+    public float getCursorX() {
+        return cursorX;
+    }
+
+    public float getCursorTop() {
+        return cursorTop;
+    }
+
+    public float getCursorBottom() {
+        return cursorBottom;
+    }
 
     public void init() {
         cursorPaint = new Paint().setColor(0xFFFFFFFF).setStrokeWidth(2f);
     }
 
-    public void draw(Canvas canvas,Paragraph paragraph,GapBuffer gapBuffer,float marginX,float marginY,float fontSize) {
+    public void draw(Canvas canvas, Paragraph paragraph, GapBuffer gapBuffer, float marginX, float marginY, float fontSize) {
         if (paragraph == null || cursorPaint == null) {
             return;
         }
 
-        float cursorX = marginX;
-        float top = marginY;
-        float bottom = marginY + Math.max(paragraph.getHeight(), fontSize);
+        cursorX = marginX;
+        cursorTop = marginY;
+        cursorBottom = marginY + Math.max(paragraph.getHeight(), fontSize);
 
         int cursorPos = gapBuffer.getCursorPosition();
 
@@ -37,12 +96,12 @@ public class Cursor {
                     if (gapBuffer.charAt(cursorPos - 1) == '\n') {
                         float lineHeight = Math.max(box.getBottom() - box.getTop(), fontSize);
                         cursorX = marginX;
-                        top = marginY + box.getBottom();
-                        bottom = top + lineHeight;
+                        cursorTop = marginY + box.getBottom();
+                        cursorBottom = cursorTop + lineHeight;
                     } else {
                         cursorX = marginX + box.getRight();
-                        top = marginY + box.getTop();
-                        bottom = marginY + box.getBottom();
+                        cursorTop = marginY + box.getTop();
+                        cursorBottom = marginY + box.getBottom();
                     }
                 }
             } else {
@@ -55,13 +114,13 @@ public class Cursor {
                 if (boxes.length > 0) {
                     Rect box = boxes[0].getRect();
                     cursorX = marginX + box.getLeft();
-                    top = marginY + box.getTop();
-                    bottom = marginY + box.getBottom();
+                    cursorTop = marginY + box.getTop();
+                    cursorBottom = marginY + box.getBottom();
                 }
             }
         }
 
-        canvas.drawLine(cursorX, top, cursorX, bottom, cursorPaint);
+        canvas.drawLine(cursorX, cursorTop, cursorX, cursorBottom, cursorPaint);
     }
 
     public void moveToCoordinate(Paragraph paragraph, GapBuffer gapBuffer, float localX, float localY) {
@@ -87,5 +146,6 @@ public class Cursor {
 
     public void close() {
         if (cursorPaint != null) cursorPaint.close();
+        remoteCursors.clear();
     }
 }
