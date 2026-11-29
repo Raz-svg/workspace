@@ -1,6 +1,3 @@
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
 import io.github.humbleui.skija.Canvas;
 import io.github.humbleui.skija.Paint;
 import io.github.humbleui.skija.paragraph.Paragraph;
@@ -14,47 +11,6 @@ public class Cursor {
     private float cursorX;
     private float cursorTop;
     private float cursorBottom;
-    private final Map<String, CursorEntry> remoteCursors = new HashMap<>();
-
-    public static class CursorEntry {
-        public int offset;
-        public int line;
-        public int column;
-        public String data;
-
-        public CursorEntry(int offset, int line, int column, String data) {
-            this.offset = offset;
-            this.line = line;
-            this.column = column;
-            this.data = data;
-        }
-    }
-
-    public void setRemoteCursor(String userId, int offset) {
-        setRemoteCursor(userId, offset, 0, 0, null);
-    }
-
-    public void setRemoteCursor(String userId, int offset, String data) {
-        setRemoteCursor(userId, offset, 0, 0, data);
-    }
-
-    public void setRemoteCursor(String userId, int offset, int line, int column, String data) {
-        if (userId != null) {
-            remoteCursors.put(userId, new CursorEntry(offset, line, column, data));
-        }
-    }
-
-    public CursorEntry getRemoteCursor(String userId) {
-        return remoteCursors.get(userId);
-    }
-
-    public Map<String, CursorEntry> getRemoteCursors() {
-        return Collections.unmodifiableMap(remoteCursors);
-    }
-
-    public void removeRemoteCursor(String userId) {
-        remoteCursors.remove(userId);
-    }
 
     public float getCursorX() {
         return cursorX;
@@ -146,6 +102,5 @@ public class Cursor {
 
     public void close() {
         if (cursorPaint != null) cursorPaint.close();
-        remoteCursors.clear();
     }
 }

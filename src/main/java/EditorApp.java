@@ -125,8 +125,8 @@ public class EditorApp {
         return height;
     }
 
-    static String host = "localhost";
-    static int port = 8080;
+    static String host = "oitnw-157-48-23-178.run.pinggy-free.link"; // tcp://oitnw-157-48-23-178.run.pinggy-free.link:37303
+    static int port = 37303;
     public static void main(String[] args) throws Exception{
         new EditorApp().run();
     }
