@@ -5,7 +5,7 @@ import java.util.List;
 
 public class server {
     static StringBuilder sb = new StringBuilder("Document collaboration\nWrite anything!\n");
-    static BlockingQueue<String> inbox = new LinkedBlockingQueue<>();
+    static List<Socket> clients = new CopyOnWriteArrayList<>();
 
     interface Task {
         void run() throws Exception;
@@ -22,52 +22,59 @@ public class server {
 
     static void readFromClient(Socket socket) throws Exception {
         Socket s = socket;
-        DataInputStream in = new DataInputStream(s.getInputStream());
+        DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
         while (true) {
+            int pos = in.readInt();
+
             String msg = in.readUTF();
-            inbox.put(msg);
+            synchronized (sb) {
+                apply(pos, msg);
+                boradcast();
+            }
         }
     }
 
     public static void main(String[] args) throws Exception {
-        List<Socket> clients = new CopyOnWriteArrayList<>();
-
         ServerSocket server = new ServerSocket(8080);
         System.out.println("Server listening on port 8080");
 
         startThread(() -> {
             while (true) {
                 Socket client = server.accept();
-                clients.add(client);
-                DataOutputStream out = new DataOutputStream(client.getOutputStream());
-                out.writeUTF(sb.toString());
+                client.setTcpNoDelay(true);
+                synchronized (sb) {
+                    clients.add(client);
+                    DataOutputStream out = new DataOutputStream(client.getOutputStream());
+                    out.writeUTF(sb.toString());
+                }
 
                 startThread(() -> readFromClient(client));
             }
         });
+    }
 
-        while (true) {
-            String k = inbox.take();
-            apply(k);
-            for (Socket i : clients) {
-                try {
-                    DataOutputStream out = new DataOutputStream(i.getOutputStream());
-                    out.writeUTF(sb.toString());
-                } catch (IOException e) {
-                    clients.remove(i);
-                }
+    static void boradcast() {
+        for (Socket i : clients) {
+            try {
+                DataOutputStream out = new DataOutputStream(i.getOutputStream());
+                out.writeUTF(sb.toString());
+            } catch (IOException e) {
+                clients.remove(i);
             }
         }
     }
 
-    static void apply(String delta) {
+    static void apply(int pos, String delta) {
+        pos = Math.max(0, Math.min(pos, sb.length()));
         for (char c : delta.toCharArray()) {
             if (c == '\b') {
-                if (sb.length() > 0) {
-                    sb.deleteCharAt(sb.length() - 1);
+                if (pos > 0) {
+                    sb.deleteCharAt(pos - 1);
+                    pos--;
                 }
             } else {
-                sb.append(c);
+                sb.insert(pos, c);
+                pos++;
             }
         }
     }
