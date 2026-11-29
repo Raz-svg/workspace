@@ -13,14 +13,7 @@ public class Cursor {
         cursorPaint = new Paint().setColor(0xFFFFFFFF).setStrokeWidth(2f);
     }
 
-    public void draw(
-        Canvas canvas,
-        Paragraph paragraph,
-        GapBuffer gapBuffer,
-        float marginX,
-        float marginY,
-        float fontSize
-    ) {
+    public void draw(Canvas canvas,Paragraph paragraph,GapBuffer gapBuffer,float marginX,float marginY,float fontSize) {
         if (paragraph == null || cursorPaint == null) {
             return;
         }
