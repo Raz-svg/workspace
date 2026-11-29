@@ -47,6 +47,27 @@ public class GapBuffer {
         }
     }
 
+    public void setText(String text){
+        buffer.clear();
+        gapstart = 0;
+        gapend = 10;
+        for(int i = 0; i < gapend; i++){
+            buffer.add('\0');
+        }
+        if(text != null){
+            for(int i = 0; i < text.length(); i++){
+                if(gapstart == gapend){
+                    expandGap();
+                }
+                buffer.set(gapstart, text.charAt(i));
+                gapstart++;
+            }
+        }
+        if(lineTracker != null){
+            lineTracker.rebuild();
+        }
+    }
+
     private void expandGap(){
         int newgapsize = Math.max(10,buffer.size());
         buffer.addAll(gapend, Collections.nCopies(newgapsize, '\0'));
