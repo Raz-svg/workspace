@@ -6,38 +6,14 @@ import io.github.humbleui.skija.paragraph.RectWidthMode;
 import io.github.humbleui.skija.paragraph.TextBox;
 import io.github.humbleui.types.Rect;
 
-/**
- * Handles cursor positioning, coordinate hit-testing, and caret rendering on a Skia {@link Canvas}.
- */
 public class Cursor {
     private Paint cursorPaint;
 
-    /**
-     * Initializes the Skia {@link Paint} resources used to draw the cursor caret.
-     */
     public void init() {
         cursorPaint = new Paint().setColor(0xFFFFFFFF).setStrokeWidth(2f);
     }
 
-    /**
-     * Draws the vertical cursor caret at the position corresponding to
-     * {@link GapBuffer#getCursorPosition()}.
-     *
-     * @param canvas    the Skia canvas to draw onto
-     * @param paragraph the laid-out paragraph for the current buffer text
-     * @param gapBuffer the text buffer providing cursor position and length
-     * @param marginX   horizontal rendering offset in pixels
-     * @param marginY   vertical rendering offset in pixels
-     * @param fontSize  fallback line height used when the buffer is empty or ends with a newline
-     */
-    public void draw(
-        Canvas canvas,
-        Paragraph paragraph,
-        GapBuffer gapBuffer,
-        float marginX,
-        float marginY,
-        float fontSize
-    ) {
+    public void draw(Canvas canvas,Paragraph paragraph,GapBuffer gapBuffer,float marginX,float marginY,float fontSize) {
         if (paragraph == null || cursorPaint == null) {
             return;
         }
@@ -88,15 +64,6 @@ public class Cursor {
         canvas.drawLine(cursorX, top, cursorX, bottom, cursorPaint);
     }
 
-    /**
-     * Moves the cursor in {@code gapBuffer} to the glyph closest to the local
-     * {@code (localX, localY)} coordinates within {@code paragraph}.
-     *
-     * @param paragraph the laid-out paragraph for hit-testing
-     * @param gapBuffer the buffer whose cursor should be moved
-     * @param localX    x-coordinate relative to the paragraph's top-left origin
-     * @param localY    y-coordinate relative to the paragraph's top-left origin
-     */
     public void moveToCoordinate(Paragraph paragraph, GapBuffer gapBuffer, float localX, float localY) {
         if (paragraph == null) {
             return;
@@ -110,29 +77,14 @@ public class Cursor {
         gapBuffer.moveCursor(clampedIndex);
     }
 
-    /**
-     * Moves the cursor up by one visual or logical line.
-     *
-     * @param paragraph the laid-out paragraph
-     * @param gapBuffer the text buffer whose cursor should be moved
-     */
     public void moveUp(Paragraph paragraph, GapBuffer gapBuffer) {
         // TODO: implement vertical cursor movement to previous line
     }
 
-    /**
-     * Moves the cursor down by one visual or logical line.
-     *
-     * @param paragraph the laid-out paragraph
-     * @param gapBuffer the text buffer whose cursor should be moved
-     */
     public void moveDown(Paragraph paragraph, GapBuffer gapBuffer) {
         // TODO: implement vertical cursor movement to next line
     }
 
-    /**
-     * Releases native Skia resources held by this cursor.
-     */
     public void close() {
         if (cursorPaint != null) cursorPaint.close();
     }
