@@ -20,7 +20,9 @@ public class EditorApp {
     public void run() throws Exception {
         initWindow();
         initGraphics();
-        Net.connect(host, port);
+        String initialDoc = Net.connect(host, port);
+        gapBuffer.setText(initialDoc, initialDoc.length());
+        textRenderer.markDirty();
         loop();
         cleanup();
     }
@@ -75,29 +77,27 @@ public class EditorApp {
     }
 
     private void syncNetwork() {
-        String doc = Net.poll();
-        if (doc == null) {
+        java.util.List<Net.Op> ops = Net.pollOps();
+        if (ops.isEmpty()) {
             return;
         }
 
-        String current = gapBuffer.getText();
-        if (doc.equals(current)) {
-            return;
+        int myCur = gapBuffer.getCursorPosition();
+        for (Net.Op op : ops) {
+            if (op.ch == '\b') {
+                if (op.pos > 0 && op.pos <= gapBuffer.length()) {
+                    gapBuffer.moveCursor(op.pos);
+                    gapBuffer.delete();
+                    if (myCur >= op.pos) myCur--;
+                }
+            } else {
+                int pos = Math.max(0, Math.min(op.pos, gapBuffer.length()));
+                gapBuffer.moveCursor(pos);
+                gapBuffer.insert(op.ch);
+                if (myCur >= pos) myCur++;
+            }
         }
-
-        int diff = 0;
-        int minLen = Math.min(current.length(), doc.length());
-        while (diff < minLen && current.charAt(diff) == doc.charAt(diff)) {
-            diff++;
-        }
-
-        int cur = gapBuffer.getCursorPosition();
-        if (cur >= diff) {
-            cur += (doc.length() - current.length());
-        }
-        cur = Math.max(0, Math.min(cur, doc.length()));
-
-        gapBuffer.setText(doc, cur);
+        gapBuffer.moveCursor(Math.max(0, Math.min(myCur, gapBuffer.length())));
         textRenderer.markDirty();
     }
 
@@ -125,8 +125,8 @@ public class EditorApp {
         return height;
     }
 
-    static String host = "localhost";
-    static int port = 8080;
+    static String host = "oitnw-157-48-23-178.run.pinggy-free.link"; // tcp://oitnw-157-48-23-178.run.pinggy-free.link:37303
+    static int port = 37303;
     public static void main(String[] args) throws Exception{
         new EditorApp().run();
     }
