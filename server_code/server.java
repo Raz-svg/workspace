@@ -25,7 +25,6 @@ public class server {
         DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
         while (true) {
             int pos = in.readInt();
-
             String msg = in.readUTF();
             synchronized (sb) {
                 apply(pos, msg);
